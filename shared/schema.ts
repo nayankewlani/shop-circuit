@@ -1,18 +1,45 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, numeric } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { relations } from "drizzle-orm";
 
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+export const shops = pgTable("shops", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  location: text("location").notNull(),
+  rating: numeric("rating").notNull(),
+  reviewCount: integer("review_count").notNull(),
+  imageUrl: text("image_url").notNull(),
+  whatsappNumber: text("whatsapp_number").notNull(),
+  category: text("category").notNull(), // to filter shops by category
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+export const products = pgTable("products", {
+  id: serial("id").primaryKey(),
+  shopId: integer("shop_id").notNull(),
+  name: text("name").notNull(),
+  price: integer("price").notNull(), 
+  originalPrice: integer("original_price"),
+  imageUrl: text("image_url").notNull(),
+  category: text("category").notNull(),
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+export const shopsRelations = relations(shops, ({ many }) => ({
+  products: many(products),
+}));
+
+export const productsRelations = relations(products, ({ one }) => ({
+  shop: one(shops, {
+    fields: [products.shopId],
+    references: [shops.id],
+  }),
+}));
+
+export const insertShopSchema = createInsertSchema(shops).omit({ id: true });
+export const insertProductSchema = createInsertSchema(products).omit({ id: true });
+
+export type Shop = typeof shops.$inferSelect;
+export type InsertShop = z.infer<typeof insertShopSchema>;
+
+export type Product = typeof products.$inferSelect;
+export type InsertProduct = z.infer<typeof insertProductSchema>;
